@@ -5,11 +5,11 @@
 #     ($SCRATCH), so — unlike Unity — there is NO workspace to allocate; the
 #     paths below are stable across logins.
 #
-#   - git-annex: Sherlock's compute nodes have no git-annex that datalad/babs can
-#     rely on (the `system` module is a 2021 build; there is no auto-load), and the
-#     jobs need it on PATH too. So, like Unity, prepend the workspace standalone
-#     build (installed once into tools/usr/bin via `datalad-installer git-annex`,
-#     on shared Lustre scratch that the compute nodes also see). See docs/installation.md.
+#   - VCS binaries (git + git-annex): the compute nodes ship only CentOS 7's system
+#     git 1.8 (no `git sparse-checkout`, which the babs job needs) and no git-annex
+#     datalad/babs can rely on. Both come from the conda-forge base env the campaign
+#     venv is built on (git 2.x, git-annex), one coherent source on shared Lustre
+#     scratch the compute nodes also see. See docs/installation.md + TODO.md.
 #
 #   - Partition: set on the PIPELINE axis today (cluster_resources.customized_text),
 #     not here — a config-composition gap (#3, see tutorial + TODO.md). The simbids
@@ -17,9 +17,10 @@
 #     (group priority = fast dispatch), the public `normal` as fallback. `normal` is
 #     also Sherlock's default (`*` in `sh_part`) if no `-p` were given.
 script_preamble: |
-  # git-annex: workspace standalone build (see docs/installation.md), on shared
-  # Lustre scratch so the compute nodes see it too.
-  export PATH="/scratch/users/${USER}/mechababs-work/tools/usr/bin:$PATH"
+  # git (>=2, for `git sparse-checkout`) + git-annex from the conda-forge base env
+  # the venv is built on — the compute node's system git is 1.8 and has neither.
+  # On shared Lustre scratch so the compute nodes see it too.
+  export PATH="/scratch/users/${USER}/mechababs-work/campaign-base/bin:$PATH"
   # campaign venv (abspath substituted at compose time by merge_config)
   source "{{MECHABABS_VENV}}/bin/activate"
   # The campaign venv is built --system-site-packages onto a conda-forge base (the

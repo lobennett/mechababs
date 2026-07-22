@@ -59,6 +59,15 @@ issues, not an archive.
   ON THE LOGIN NODE (SRC forbids this) — the setup should build on a compute node
   (sh_dev/salloc) regardless. — Logan
 
+- **babs jobs need git >= 2.25 (`git sparse-checkout`) on the compute node; CentOS 7
+  system git is 1.8.** The babs participant job runs `git sparse-checkout init --cone`;
+  on a compute node with only CentOS 7's system git (1.8.3.1) it dies with "sparse-checkout
+  is not a git command" and the job fails. The cluster profile must put a modern git on the
+  job PATH — the login-node `git/2.45.1` module doesn't reach the job. On Sherlock we route
+  both git and git-annex through the conda-forge base env (git 2.55) the venv is built on.
+  Worth a general note in installation.md / the tutorial: "compute nodes need a modern git on
+  PATH," since old-OS clusters won't by default. — Logan
+
 - **No cluster-axis lever for SLURM partition (concrete Sherlock hit; this is #3 /
   config-composition-axes).** Sherlock (Stanford SRC) mandates `-p` on every job, but
   partition lives only in each pipeline's `cluster_resources.customized_text`, not the
