@@ -11,11 +11,11 @@
 #     build (installed once into tools/usr/bin via `datalad-installer git-annex`,
 #     on shared Lustre scratch that the compute nodes also see). See docs/installation.md.
 #
-#   - Partition: Sherlock's default partition is `normal` (the `*` in `sh_part`),
-#     so the light simbids test job routes there without an explicit `-p`. A real
-#     fmriprep/mriqc run wants an explicit partition, but partition lives on the
-#     PIPELINE axis today (cluster_resources.customized_text), not here — see the
-#     config-composition gap noted in the tutorial and TODO.md.
+#   - Partition: set on the PIPELINE axis today (cluster_resources.customized_text),
+#     not here — a config-composition gap (#3, see tutorial + TODO.md). The simbids
+#     test pipelines request `russpold,normal`: the lab's private partition first
+#     (group priority = fast dispatch), the public `normal` as fallback. `normal` is
+#     also Sherlock's default (`*` in `sh_part`) if no `-p` were given.
 script_preamble: |
   # git-annex: workspace standalone build (see docs/installation.md), on shared
   # Lustre scratch so the compute nodes see it too.
