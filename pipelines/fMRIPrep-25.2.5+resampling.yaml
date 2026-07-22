@@ -46,7 +46,7 @@ bids_app_args:
   --skip-bids-validation: ""
   --stop-on-first-crash: ""
   # HOST path; BABS rewrites to /SGLR/FREESURFER_HOME/license.txt.
-  --fs-license-file: "/dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/mechababs/license.txt"
+  --fs-license-file: "/home/groups/russpold/license.txt"
   # Path inside the unzipped fMRIPrep-25.2.5+anat input. The double nesting
   # is real: path_in_babs is sourcedata/fMRIPrep-25.2.5+anat, and the zip's
   # top folder is also fMRIPrep-25.2.5+anat/.
@@ -62,8 +62,8 @@ singularity_args:
   # cannot read back its own node results. babs does not emit --pwd itself. See #55.
   - --pwd "${PWD}"
   - -B $JOB_TMP:/tmp
-  - -B /dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/templateflow:/templateflow
-  - -B /dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/mechababs/license.txt:/SGLR/FREESURFER_HOME/license.txt
+  - -B /home/groups/russpold/templateflow:/templateflow
+  - -B /home/groups/russpold/license.txt:/SGLR/FREESURFER_HOME/license.txt
   - --env TEMPLATEFLOW_HOME=/templateflow
 
 # Chained input: Project 1's anat-only output. FIX ME PER RUN:
@@ -86,6 +86,7 @@ cluster_resources:
   # We bind ${JOB_TMP} to /tmp inside the container instead.
   # temporary_disk_space: 200G
   customized_text: |
+    #SBATCH --partition=russpold,normal
     #SBATCH --cpus-per-task=8
     #SBATCH --mem=32G
     #SBATCH --nodes=1

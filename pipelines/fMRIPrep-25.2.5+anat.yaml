@@ -47,7 +47,7 @@ bids_app_args:
   # invocation; on the add-containers-run-v2 branch BABS does NOT
   # auto-bind, so we bind manually in singularity_args below.
   # TODO babs should not mess with these args.
-  --fs-license-file: "/dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/mechababs/license.txt"
+  --fs-license-file: "/home/groups/russpold/license.txt"
   --nprocs: "2"
   --omp-nthreads: "2"
   --mem-mb: "16000"
@@ -62,8 +62,8 @@ singularity_args:
   # main doesn't emit --pwd (the old containers-run branch did). See #55.
   - --pwd "${PWD}"
   - -B $JOB_TMP:/tmp
-  - -B /dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/templateflow:/templateflow
-  - -B /dartfs/rc/lab/D/DBIC/DBIC/CON/asmacdo/mechababs/license.txt:/SGLR/FREESURFER_HOME/license.txt
+  - -B /home/groups/russpold/templateflow:/templateflow
+  - -B /home/groups/russpold/license.txt:/SGLR/FREESURFER_HOME/license.txt
   - --env TEMPLATEFLOW_HOME=/templateflow
 
 # Resource sizing: anat-only is dominated by FreeSurfer recon-all,
@@ -78,6 +78,7 @@ cluster_resources:
   # We bind ${JOB_TMP} to /tmp inside the container instead.
   # temporary_disk_space: 200G
   customized_text: |
+    #SBATCH --partition=russpold,normal
     #SBATCH --cpus-per-task=4
     #SBATCH --mem=24G
     #SBATCH --nodes=1
