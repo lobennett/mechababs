@@ -43,6 +43,22 @@ issues, not an archive.
   shared object file` until `ml load python/3.12.1`. (russpold `datalad-uv-module`.) Login-node
   friction hit during setup; not a mechababs bug, but a Sherlock-profile setup note. — Logan
 
+- **BLOCKER — bootstrap's isolated campaign venv can't build on a CentOS 7 (glibc 2.17)
+  login node like Sherlock.** `run_on_cluster.sh` / `conftest.py` assume "a real cluster
+  leaves MECHABABS_E2E_SYSTEM_SITE_PACKAGES unset and builds prod's isolated venv" — true
+  only if the node's glibc is new enough for modern wheels. On Sherlock's login node uv had
+  to compile scipy / scikit-learn / scikit-image / pillow **from source** (their current
+  versions — pulled by `babs → niworkflows 1.14.4 → scikit-image 0.26.0 → pillow 12.3.0` —
+  publish only `manylinux_2_28` wheels; glibc 2.17 is too old), and pillow's source build
+  died on missing libjpeg headers. The e2e's whole reason for the container rung (CentOS7
+  can't build new wheels) applies to Sherlock's login node too. Options to resolve: (a)
+  document a CentOS-7-cluster path (`--system-site-packages` onto a base env that already
+  has the scientific stack as binaries — a Sherlock py-* module stack or conda); (b) resolver
+  constraints to glibc-2.17-wheel versions; (c) run the campaign on a container/newer-OS
+  node. Needs a decision — parity vs. effort. Also: the failed run compiled heavy packages
+  ON THE LOGIN NODE (SRC forbids this) — the setup should build on a compute node
+  (sh_dev/salloc) regardless. — Logan
+
 - **No cluster-axis lever for SLURM partition (concrete Sherlock hit; this is #3 /
   config-composition-axes).** Sherlock (Stanford SRC) mandates `-p` on every job, but
   partition lives only in each pipeline's `cluster_resources.customized_text`, not the

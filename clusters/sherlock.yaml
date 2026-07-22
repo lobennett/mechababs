@@ -22,6 +22,12 @@ script_preamble: |
   export PATH="/scratch/users/${USER}/mechababs-work/tools/usr/bin:$PATH"
   # campaign venv (abspath substituted at compose time by merge_config)
   source "{{MECHABABS_VENV}}/bin/activate"
+  # The campaign venv is built --system-site-packages onto a conda-forge base (the
+  # CentOS 7 glibc-2.17 workaround, see docs/installation.md + TODO.md), and that
+  # flag re-enables Python user-site — so a stale ~/.local/lib stack on a shared
+  # $HOME would shadow the conda packages. Suppress it so the job's python resolves
+  # only the venv + its conda base.
+  export PYTHONNOUSERSITE=1
   export JOB_TMP="/scratch/users/${USER}/sjob-tmp/${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
   mkdir -p "${JOB_TMP}"
   trap 'rm -rf "${JOB_TMP}"' EXIT
