@@ -59,6 +59,13 @@ issues, not an archive.
   ON THE LOGIN NODE (SRC forbids this) — the setup should build on a compute node
   (sh_dev/salloc) regardless. — Logan
 
+- **e2e test bug (general, upstreamable): `test_full_run` hardcoded the output-RIA
+  branch as `master`.** `test_runs.py` listed the merged derivative with `git ls-tree
+  ... master`, but the RIA repo's default branch follows `init.defaultBranch` — modern
+  git (and this box) default to `main` — so the assertion failed with git exit 128 even
+  though scaffold→submit→job→merge all succeeded and the derivative landed. Fixed to query
+  `HEAD` (branch-agnostic). NOT Sherlock-specific — send this one upstream. — Logan
+
 - **babs jobs need git >= 2.25 (`git sparse-checkout`) on the compute node; CentOS 7
   system git is 1.8.** The babs participant job runs `git sparse-checkout init --cone`;
   on a compute node with only CentOS 7's system git (1.8.3.1) it dies with "sparse-checkout
