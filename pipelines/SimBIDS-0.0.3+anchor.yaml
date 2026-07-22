@@ -66,7 +66,14 @@ singularity_args:
 cluster_resources:
   interpreting_shell: "/bin/bash"
   hard_runtime_limit: "00:30:00"
+  # FORK-LOCAL (Sherlock): partition belongs on the cluster axis (#3), but there is
+  # no cluster-axis lever yet, so it is set here explicitly (Stanford SRC policy is
+  # "always set -p"). `russpold` is the lab's private partition (group priority =
+  # fast dispatch); `normal` is the public fallback — SLURM runs the job in whichever
+  # can schedule it first. Do NOT send upstream: these are Sherlock-specific partition
+  # names (Unity's default is `cpu`), so this would break other clusters' e2e.
   customized_text: |
+    #SBATCH --partition=russpold,normal
     #SBATCH --cpus-per-task=1
     #SBATCH --nodes=1
     #SBATCH --ntasks=1
