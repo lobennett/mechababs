@@ -1,0 +1,29 @@
+# Sherlock cluster profile (Stanford Research Computing). Same shape as
+# dartmouth.yaml; the Sherlock-specific adaptations are:
+#
+#   - Scratch: Sherlock gives every user a persistent /scratch/users/${USER}
+#     ($SCRATCH), so — unlike Unity — there is NO workspace to allocate; the
+#     paths below are stable across logins.
+#
+#   - git-annex: Sherlock's compute nodes have no git-annex that datalad/babs can
+#     rely on (the `system` module is a 2021 build; there is no auto-load), and the
+#     jobs need it on PATH too. So, like Unity, prepend the workspace standalone
+#     build (installed once into tools/usr/bin via `datalad-installer git-annex`,
+#     on shared Lustre scratch that the compute nodes also see). See docs/installation.md.
+#
+#   - Partition: Sherlock's default partition is `normal` (the `*` in `sh_part`),
+#     so the light simbids test job routes there without an explicit `-p`. A real
+#     fmriprep/mriqc run wants an explicit partition, but partition lives on the
+#     PIPELINE axis today (cluster_resources.customized_text), not here — see the
+#     config-composition gap noted in the tutorial and TODO.md.
+script_preamble: |
+  # git-annex: workspace standalone build (see docs/installation.md), on shared
+  # Lustre scratch so the compute nodes see it too.
+  export PATH="/scratch/users/${USER}/mechababs-work/tools/usr/bin:$PATH"
+  # campaign venv (abspath substituted at compose time by merge_config)
+  source "{{MECHABABS_VENV}}/bin/activate"
+  export JOB_TMP="/scratch/users/${USER}/sjob-tmp/${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+  mkdir -p "${JOB_TMP}"
+  trap 'rm -rf "${JOB_TMP}"' EXIT
+
+job_compute_space: "/scratch/users/${USER}"

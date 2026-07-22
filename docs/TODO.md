@@ -29,6 +29,35 @@ issues, not an archive.
   copied out of the README; it should be generated from the argparse definitions
   (and the pipeline/cluster YAML schema) so it can't drift from the code.
 
+- **`datalad` is listed as a manual "On PATH" prereq but it's really a mechababs
+  dependency** (installation.md). Bootstrap uses the venv's datalad (`VENV/bin/datalad`,
+  brought by the mechababs pin), and the e2e driver venv installs it too — so unlike
+  `git-annex` (a standalone binary you genuinely must install by hand), you don't hand-install
+  datalad. The one exception is `tmp-repronim-container-shim.sh`, which runs *before* any venv
+  exists and so needs datalad ambient. Maybe: drop datalad from the PATH list and note it's
+  only needed ambient for the pre-bootstrap shim (or reorder so the shim can use a venv's
+  datalad). — Logan
+
+- **Sherlock: the group `datalad` module needs `python/3.12.1` loaded for its libpython.**
+  Fresh login shell: `datalad`/`datalad-installer` die with `libpython3.12.so.1.0: cannot open
+  shared object file` until `ml load python/3.12.1`. (russpold `datalad-uv-module`.) Login-node
+  friction hit during setup; not a mechababs bug, but a Sherlock-profile setup note. — Logan
+
+- **No cluster-axis lever for SLURM partition (concrete Sherlock hit; this is #3 /
+  config-composition-axes).** Sherlock (Stanford SRC) mandates `-p` on every job, but
+  partition lives only in each pipeline's `cluster_resources.customized_text`, not the
+  cluster profile. Can't set it once per cluster; hardcoding in the *shared* simbids
+  pipeline is cross-cluster-unsafe — `normal` (Sherlock default) is not `cpu` (Unity
+  default), so a shared `-p normal` would break Unity's e2e. Worked around fork-locally
+  by adding `#SBATCH --partition=normal` to both SimBIDS pipelines (marked "do not send
+  upstream"). Real fix = move partition to the cluster axis. — Logan
+
+- **Stale "set BABS_SPEC until babs#387 lands" note.** `run_on_cluster.sh` (prereqs
+  comment) and `CONTRIBUTORS.md` say to point `BABS_SPEC` at a branch with `babs status
+  --json` until PennLINC/babs#387 is in main. That issue is now **closed** and babs `main`
+  already exposes `--json` (`babs/cli.py`), so the default `PennLINC/babs@main` bootstrap
+  ref suffices — drop the "BABS_SPEC required" framing from both. — Logan
+
 - **Campaign-native cluster validation — drop the e2e env-var setup.** Validating a
   cluster today means `pip install -e '.[test]'`, `export MECHABABS_E2E_WORKDIR=...`,
   `export BABS_SPEC=...`, unset site-packages, and running pytest from a repo
