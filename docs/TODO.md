@@ -59,6 +59,20 @@ issues, not an archive.
   ON THE LOGIN NODE (SRC forbids this) — the setup should build on a compute node
   (sh_dev/salloc) regardless. — Logan
 
+- **UX/doc gap: running `mechababs iterate`/`status` by hand needs git-annex on PATH,
+  but "activate the campaign venv" doesn't provide it.** The campaign repo has git-annex
+  smudge/clean filters, so any git call runs `git-annex filter-process`; with git-annex
+  off PATH it dies with a cryptic `datalad save ... git ... ls-files` exit 128
+  (`git-annex filter-process: git-annex: command not found; fatal: the remote end hung up`).
+  Activating `<campaign>/.venv` only adds `venv/bin` — git-annex lives in the conda base's
+  bin (our CentOS 7 setup) or the standalone build, neither on PATH after activate. The
+  demo (logan-demo.md self-heal step) and installation.md ("source <campaign>/.venv/bin/
+  activate; mechababs iterate") are thus insufficient. Fixes to consider: iterate should
+  hard-check git-annex on PATH and emit a clear error (its assert_venv_tools checks
+  babs/duct but evidently not git-annex), and/or the docs should show putting git-annex on
+  PATH. Sherlock workaround: `export PATH=$SCRATCH/mechababs-work/campaign-base/bin:$PATH`
+  before activating. — Logan
+
 - **e2e test bug (general, upstreamable): `test_full_run` hardcoded the output-RIA
   branch as `master`.** `test_runs.py` listed the merged derivative with `git ls-tree
   ... master`, but the RIA repo's default branch follows `init.defaultBranch` — modern
@@ -75,13 +89,40 @@ issues, not an archive.
   Worth a general note in installation.md / the tutorial: "compute nodes need a modern git on
   PATH," since old-OS clusters won't by default. — Logan
 
+- **babs bug (upstreamable): chained-input zip search breaks on a `+` in the derivative
+  name.** `test_chained_run` failed at the chain stage: the babs job's
+  `find_single_zip_in_git_tree` (from `babs/templates/determine_zipfilename.sh.jinja2`)
+  interpolates the input-dataset `${name}` straight into a `grep -E` pattern
+  (`...${name}.*\.zip$`). Our stage names use `+` (`SimBIDS-0.0.3+anchor`, the
+  `<Tool>-<Ver>+<stage>` convention), and in ERE `+` is a quantifier — so `0.3+anchor`
+  never matches the literal `+` in `sub-..._SimBIDS-0.0.3+anchor-0-0-3.zip`, the search
+  finds 0 zips, and the job exits 1. Confirmed: escaping the `+` matches. The anchor stage
+  and its merge succeeded; only the chain-input discovery is broken. babs should `grep -F`
+  the literal name (or regex-escape `${name}`/`${subid}`). Note this is triggered by
+  mechababs's `+` naming meeting babs's unescaped grep — file upstream in PennLINC/babs,
+  track with a `babs-upstream` mechababs issue. — Logan
+
+- **uv's standalone Python doesn't trust Sherlock's system CA bundle.** Any network op
+  through the uv-managed CPython (datalad-installer fetching git-annex, `uv pip`/`uvx`
+  reaching PyPI/GitHub) fails with `CERTIFICATE_VERIFY_FAILED: unable to get local issuer
+  certificate` until you `export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt`
+  (+ `SSL_CERT_DIR=/etc/pki/tls/certs`). Setup friction worth a line in installation.md for
+  any RHEL/CentOS site. — Logan
+
+- **conda-base setup makes the standalone git-annex build partly redundant.** installation.md
+  has you build git-annex into `tools/usr/bin` via `datalad-installer`, but the CentOS 7
+  conda-forge base env (the glibc workaround) already ships git-annex + a modern git +
+  datalad. On such a setup the standalone build is only used driver-side; the two setup paths
+  overlap. Worth reconciling in the docs so a CentOS-7 user isn't told to do both. — Logan
+
 - **No cluster-axis lever for SLURM partition (concrete Sherlock hit; this is #3 /
   config-composition-axes).** Sherlock (Stanford SRC) mandates `-p` on every job, but
   partition lives only in each pipeline's `cluster_resources.customized_text`, not the
   cluster profile. Can't set it once per cluster; hardcoding in the *shared* simbids
-  pipeline is cross-cluster-unsafe — `normal` (Sherlock default) is not `cpu` (Unity
-  default), so a shared `-p normal` would break Unity's e2e. Worked around fork-locally
-  by adding `#SBATCH --partition=normal` to both SimBIDS pipelines (marked "do not send
+  pipeline is cross-cluster-unsafe — Sherlock's names (`russpold`/`normal`) are not Unity's
+  default (`cpu`), so a shared `-p` would break Unity's e2e. Worked around fork-locally by
+  setting `#SBATCH --partition=russpold,normal` on both SimBIDS pipelines (lab private
+  partition first for fast dispatch, public `normal` fallback; marked "do not send
   upstream"). Real fix = move partition to the cluster axis. — Logan
 
 - **Stale "set BABS_SPEC until babs#387 lands" note.** `run_on_cluster.sh` (prereqs
